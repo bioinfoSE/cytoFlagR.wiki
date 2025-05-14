@@ -62,16 +62,20 @@ source("referenceMarkerSelection.R")
 
 #### Select your data folder and read the fcs meta-data and marker information files
 
-`work.dir<-getwd() ### folder where cytoFlagR and related files are stored
+```
+work.dir<-getwd() ### folder where cytoFlagR and related files are stored
 data.dir<-rstudioapi::selectDirectory(caption = "Select FCS file folder", label = "Select", 
                                       path = getActiveProject()) ### folder where all FCS files, marker information file, and fcs meta-data file exist
 ### fcs information file
 fcs.info<-data.frame(readr::read_delim(file.path(data.dir,"fcs_file_info.csv")))
 
 ### marker and fluorophore/metal tag information file
-marker_tbl<-data.frame(readr::read_delim(file.path(data.dir,"panel_markers.tsv")))`
+marker_tbl<-data.frame(readr::read_delim(file.path(data.dir,"panel_markers.tsv")))
+```
+
 #### Create an output folder to store cytoFlagR's outputs. Extract the list of markers and fluorophore/metal tags from your marker table.
-`output.dir<-file.path(paste0("output_",format(Sys.time(), "%Y.%m.%d_%H%M%S")))
+```
+output.dir<-file.path(paste0("output_",format(Sys.time(), "%Y.%m.%d_%H%M%S")))
 dir.create(output.dir,recursive = TRUE, showWarnings = FALSE) ### this is the folder where your outputs
 
 ### store the tag and marker lists as well as their column names
@@ -79,7 +83,8 @@ tag_list<-marker_tbl[,"PnN"]
 markers<-marker_tbl[,"PnS"]
 
 tag_col<-names(marker_tbl)[1]
-marker_col<-names(marker_tbl)[2]`
+marker_col<-names(marker_tbl)[2]
+```
 
 #### Select an appropriate cofactor to transform your fcs files using `arcsinh` transformation. This changes with the dataset type.
 
@@ -89,18 +94,21 @@ marker_col<-names(marker_tbl)[2]`
 #### 3. Spectral Flow Cytometry datasets: 6000
 
 #### A transformed data frame with batch and control sample information is created
-`cf<-5 ### transformation cofactor
+```
+cf<-5 ### transformation cofactor
 ### create a transformed dataframe of all FCS files
 
 ffdf<-create_transformed_dataframe(cf = cf, fcs_info = fcs.info, tag_list = tag_list, 
                                    marker_list = markers, marker_tbl = marker_tbl, 
                                    tag_colm = tag_col, marker_colm = marker_col, 
-                                   output_dir = output.dir, file_dir = data.dir)`
+                                   output_dir = output.dir, file_dir = data.dir)
+```
 
 
 #### Preliminary visual inspection of data. The first output visualizations of cytoFlagR are a barplot for the number of cells per control sample, a Multi-Dimensional Scaling Plot, and a UMAP of cells in the control samples coloured by batch. 
 
-`batch_col<-"batch"
+```
+batch_col<-"batch"
 control_col<-"control"
 
 controls<-as.character(unique(fcs.info$control)) ### you may input your own character list if you want the names to be ordered. For example: controls<-as.character("control_1","control_2","control_3")
@@ -126,4 +134,5 @@ generate_MDS_plot(df = ffdf, batch_colm = batch_col, control_colm = control_col,
 generate_UMAP(df = ffdf, batch_colm = batch_col, control_colm = control_col, 
               marker_list = markers, batch_list = batches, control_list = controls, 
               sample_ids = sample_ids, batch_colours = batchColours, output_dir = output.dir, 
-              axis_size = 11, width = 5, height = 5)`
+              axis_size = 11, width = 5, height = 5)
+```
