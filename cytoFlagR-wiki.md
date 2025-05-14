@@ -105,7 +105,13 @@ ffdf<-create_transformed_dataframe(cf = cf, fcs_info = fcs.info, tag_list = tag_
 ```
 
 
-#### Preliminary visual inspection of data. The first output visualizations of cytoFlagR are a barplot for the number of cells per control sample, a Multi-Dimensional Scaling Plot, and a UMAP of cells in the control samples coloured by batch. 
+#### Preliminary visual inspection of data. The first output visualizations of cytoFlagR are:
+ 
+#####   i. a barplot for the number of cells per control sample to check for variations in cell number, 
+#####  ii. a Multi-Dimensional Scaling Plot to check for batches that are separated, and 
+##### iii. a UMAP of cells in the control samples coloured by batch to check for uneven batch mixing
+
+##### NOTE: you are allowed to set your own axis label size as well as plot width and height for all the plots cytoFlagR generates
 
 ```
 batch_col<-"batch"
@@ -117,22 +123,144 @@ batches<-as.character(unique(fcs.info$batch)) ### you may input your own charact
 
 sample_ids<-as.character(unique(fcs.info$sample_id))
 
-#### number of cells per sample ####
-#### axis size, plot width, and plot height are customizable
+###~ number of cells per sample ~###
+### axis size, plot width, and plot height are customizable
 generate_number_of_cells_plot(df = ffdf, batch_colm = batch_col, control_colm = control_col, 
                               batch_list = batches, control_list = controls, output_dir = output.dir, 
                               axis_size = 20, width = 22.5, height = 14.6)
 
-#### MDS plot across samples #####
-#### axis size, plot width, and plot height are customizable
+###~ MDS plot across samples ~###
+### axis size, plot width, and plot height are customizable
 generate_MDS_plot(df = ffdf, batch_colm = batch_col, control_colm = control_col, 
                   marker_list = markers,sample_colours = sample_colours, output_dir = output.dir, 
                   axis_size = 15, width = 6.2, height = 6)
 
-#### UMAP of controls annotated by batch colours ####
-#### axis size, plot width, and plot height are customizable
+###~ UMAP of controls annotated with batch colours ~###
+### axis size, plot width, and plot height are customizable
 generate_UMAP(df = ffdf, batch_colm = batch_col, control_colm = control_col, 
               marker_list = markers, batch_list = batches, control_list = controls, 
               sample_ids = sample_ids, batch_colours = batchColours, output_dir = output.dir, 
               axis_size = 11, width = 5, height = 5)
 ```
+
+#### For the IQR-based assessments, marker expression distributions across batches for every control are divided into negative and positive populations using a cutoff value. This is generated automatically by cytoFlagR. 
+Marker expression density plots are generated for each marker with automated cutoff values. However, you, as a user can change these cutoffs for every marker to one that you deem more appropriate or read a file with your own cutoffs if you wish.
+
+```
+### remove reference marker
+markers_1<-as.character(marker_tbl[which(marker_tbl$status!="reference"),"PnS"])
+### or use this to deselect reference marker and save the rest to calculate marker cutoffs:
+markers_1<-selectMarkerList(marker_tbl, column_name = marker_col)
+
+#### dataset type: change to "flow" if using spectral or conventional flow data
+auto_cutoffs<-data.frame(automated_threshold_DF(df = ffdf, markers = markers_1, 
+                                                control_list = controls, batch_list = batches, 
+                                                batch_colm = batch_col, subsample = "no", 
+                                                dataset_type = "mass",output_dir = output.dir))
+
+### plot and save marker expression densities to pdf
+write_density_plot_per_marker(marker_list = markers_1, df = ffdf, batch_list = batches, 
+                              control_list = controls, auto_cutoffs = auto_cutoffs, 
+                              batch_colm = batch_col, control_colm = control_col, 
+                              output_dir = output.dir, wd = 12, ht = 11, axis_size = 14,
+                                        file_name = "panel_marker_expression_densities")
+```
+
+#### updated and save the updated marker cutoff values
+
+```
+### launch interface to update your marker thresholds
+### Change automated marker cutoff values, close the app after downloading file
+
+editMarkerTable(auto_cutoffs)
+```
+
+#### Generate biaxial dotplots of marker densities against a reference marker with automated cutoff values
+
+```
+### launch the interface to choose a reference marker
+ref_marker<-referenceMarkerSelection(marker_tbl, column_name = marker_col)
+
+### plot and save the dot plots as pdf
+draw_biaxial_dotplots(df = ffdf, ref_marker = ref_marker, marker_list = markers_1, 
+                      control_list = controls, batch_list = batches, 
+                      samps = sample_ids, auto_cutoffs = updated_auto_cutoffs, 
+                      wd = 15, ht = 20, axis_size = 25, output_dir = output.dir)
+```
+
+#### These automated marker thresholds are used to get the negative populations, positive populations, and percent positive cells of all markers and all controls. The MFI values for negative and positive populations are calculated and the final median marker expressions are used by cytoFlagR.
+
+```
+### MFIs of negative population
+nMFIdf<-data.frame(neg_mfi_df_all(df = ffdf, markers = markers_1, cutf = updated_auto_cutoffs, 
+                                  sample_col_name = control_col, batch_col_name = batch_col, 
+                                  min_cells = TRUE))
+### MFIs of positive population
+pMFIdf<-data.frame(pos_mfi_df_all(df = ffdf, markers = markers_1, cutf = updated_auto_cutoffs, 
+                                  sample_col_name = control_col, batch_col_name = batch_col, 
+                                  min_cells = TRUE))
+### percent of positive cells
+posdf<-data.frame(percent_pos_df_all(df = ffdf, markers = markers_1, cutf = updated_auto_cutoffs, 
+                                     ctrls = controls, sample_col_name = control_col, 
+                                     batch_col_name = batch_col))
+```
+
+#### Problematic batches present within each control sample for every marker are flagged for each of the three IQR based metrics (-MFI, +MFI, and %pos)
+
+```
+iqrdf<-iqr_dataframe(neg_df = nMFIdf,pos_df = pMFIdf, percent_pos_df = posdf, 
+                       markers = markers_1, sample_col_name = control_col, 
+                     batch_col_name = batch_col, output_dir = output.dir)
+```
+#### Batches flagged in the -MFI, +MFI, and %pos metric are visualized for every marker across all control samples
+
+```
+### optional: you can change the names of controls to 1, 2, 3, 4, etc.
+control_labels<-as.character(seq(1,length(controls)))
+names(control_labels)<-controls ### assign control sample name to labels
+### if using different labels for controls, use ctrl_labs = control_labels, else use ctrl_labs = controls
+
+###~~ Generate boxplot of flagged batches for each marker (variable axes) ~~###
+
+###~ boxplots with flags for -MFI metric ~###
+generate_IQR_metric_boxplots(iqr.plt = iqrdf, type = "-MFI", markers = markers_1, 
+                             ctrl_labs = control_labels, colours = batchColours, 
+                             batch_list = batches, control_list = controls, output_dir = output.dir, 
+                             width = 11, height = 10)
+
+###~ boxplots with flags for +MFI metric ~###
+generate_IQR_metric_boxplots(iqr.plt = iqrdf, type = "+MFI", markers = markers_1, 
+                             ctrl_labs = control_labels, colours = batchColours, 
+                             batch_list = batches, control_list = controls, output_dir = output.dir, 
+                             width = 11, height = 10)
+
+###~ boxplots with flags for %pos metric ~###
+generate_IQR_metric_boxplots(iqr.plt = iqrdf, type = "%pos", markers = markers_1, 
+                             ctrl_labs = control_labels, colours = batchColours, 
+                             batch_list = batches, control_list = controls, output_dir = output.dir, 
+                             width = 11, height = 10)
+
+
+###~~ Generate boxplot of flagged batches for each marker (fixed axes) ~~###
+
+###~ boxplots with flags for -MFI metric ~###
+generate_fixed_IQR_metric_boxplots(iqr.plt = iqrdf, type = "-MFI", markers = markers_1, 
+                                   ctrl_labs = control_labels,colours = batchColours, 
+                                   batch_list = batches, control_list = controls, 
+                                   output_dir = output.dir, width = 11, height = 10)
+
+###~ boxplots with flags for +MFI metric ~###
+generate_fixed_IQR_metric_boxplots(iqr.plt = iqrdf, type = "+MFI", markers = markers_1, 
+                                   ctrl_labs = control_labels,colours = batchColours, 
+                                   batch_list = batches, control_list = controls, 
+                                   output_dir = output.dir, width = 11, height = 10)
+
+###~ boxplots with flags for %pos metric ~###
+generate_fixed_IQR_metric_boxplots(iqr.plt = iqrdf, type = "%pos", markers = markers_1, 
+                                   ctrl_labs = control_labels,colours = batchColours, 
+                                   batch_list = batches, control_list = controls, 
+                                   output_dir = output.dir, width = 11, height = 10)
+
+```
+
+#### EMD-based assessments use complete marker distributions across batches and controls.
