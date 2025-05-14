@@ -44,11 +44,17 @@ Please ensure that the column containing the file names is called ‘file’
 #### Load all required functions to use cytoFlagR. Make sure they are within your `cytoFlagR` folder.
 
 `source("cytoFlagR_R_functions.R")
+
 source("auto_threshold_func.R")
+
 source("auto_threshold_func_cytof.R")
+
 source("editMarkerTable.R")
+
 source("generate_marker_expression_densities.R")
+
 source("selectMarkerList.R")
+
 source("referenceMarkerSelection.R")`
 
 
