@@ -37,7 +37,7 @@ Please ensure that the column containing the file names is called ‘file’
 
 
 
-## Example Usage
+# Example Usage
 
 #### In this example, the CytoNorm dataset is used. This is a mass cytometry dataset. The number of batches used is 10 and the number of control samples: 4 (two unstimulated, two stimulated)
 
@@ -86,6 +86,8 @@ tag_col<-names(marker_tbl)[1]
 marker_col<-names(marker_tbl)[2]
 ```
 
+
+## Step 1
 #### Select an appropriate cofactor to transform your fcs files using `arcsinh` transformation. This changes with the dataset type.
 
 #### cofactors commonly used in the field are -
@@ -188,6 +190,8 @@ draw_biaxial_dotplots(df = ffdf, ref_marker = ref_marker, marker_list = markers_
                       wd = 15, ht = 20, axis_size = 25, output_dir = output.dir)
 ```
 
+
+## Step 2
 #### These automated marker thresholds are used to get the negative populations, positive populations, and percent positive cells of all markers and all controls. The MFI values for negative and positive populations are calculated and the final median marker expressions are used by cytoFlagR.
 
 ```
@@ -263,6 +267,8 @@ generate_fixed_IQR_metric_boxplots(iqr.plt = iqrdf, type = "%pos", markers = mar
 
 ```
 
+
+## Step 3
 #### EMD-based assessments use complete marker distributions across batches and controls. For every marker in every control sample, pairwise EMD of pairs of batches are calculated and stored as a list of lists of EMD matrices. A pair of batches with a greater EMD measure means they are more dissimilar to each other and a lower EMD measure indicates similarity between the distributions.
 
 ```
@@ -298,6 +304,8 @@ emdf<-data.frame(emd_med_vals(df = cdf, markers = markers_1, samps = sample_ids,
 rm(cdf)
 ```
 
+
+## Step 4
 #### Next, cytoFlagR generates a summarized heat map of flags across all four assessment metrics (-MFI, +MFI, %pos, and EMD) for every marker, batch, and control sample ranked from most to least flagged batch and marker. This provides users with a comprehensive summary of potential batch effects that exist on a global scale in their data.
 
 ```
