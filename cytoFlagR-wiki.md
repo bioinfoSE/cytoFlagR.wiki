@@ -263,4 +263,47 @@ generate_fixed_IQR_metric_boxplots(iqr.plt = iqrdf, type = "%pos", markers = mar
 
 ```
 
-#### EMD-based assessments use complete marker distributions across batches and controls.
+#### EMD-based assessments use complete marker distributions across batches and controls. For every marker in every control sample, pairwise EMD of pairs of batches are calculated and stored as a list of lists of EMD matrices. A pair of batches with a greater EMD measure means they are more dissimilar to each other and a lower EMD measure indicates similarity between the distributions.
+
+```
+### prepare data for EMD calculations, reshape the data to long form
+cdf<-data.frame(reshape_df(df = ffdf, sample_col_name = control_col, 
+                           batch_col_name = batch_col, markers = markers_1))
+
+### pairwise EMD per marker for each control sample across batches
+pairwise_EMDs_per_marker<-EMD_list(df = cdf, samps = sample_ids, markers = markers_1, 
+                                   batch_list = batches, control_list = controls, num = 20000)
+```
+
+#### A heat map of EMDs of all batch pairs for every marker and control sample are visualized as a heat map along with the median EMD value for every batch. These median EMDs are ordered and a batch with median EMD > 5 is considered as problematic and therefore, flagged. This threshold is set at 3 for mass cytometry datasets. 
+
+```
+### pairwise EMD heatmaps
+generate_EMD_heatmaps(emds_list = pairwise_EMDs_per_marker, batch_list = batches, 
+                      markers = markers_1, controls = controls, threshold = 3, 
+                      output_dir = output.dir, axis_size = 18, width = 13, height = 12)
+
+### boxplots of pairwise EMDs ordered by median EMD values
+generate_EMD_boxplots(distdf = pairwise_EMDs_per_marker, batch_list = batches, 
+                      markers = markers_1, control_list = controls, batch_colours = batchColours, 
+                      threshold = 3, output_dir = output.dir, axis_size = 18, 
+                      width = 11.5, height = 10.5)
+
+### table of EMD metric flags
+emdf<-data.frame(emd_med_vals(df = cdf, markers = markers_1, samps = sample_ids, 
+                              control_list = controls, batch_list = batches, threshold = 3, 
+                              output_dir = output.dir, num = 20000))
+
+### remove re-shaped dataframe after EMD assessment is complete
+rm(cdf)
+```
+
+#### Next, cytoFlagR generates a summarized heat map of flags across all four assessment metrics (-MFI, +MFI, %pos, and EMD) for every marker, batch, and control sample ranked from most to least flagged batch and marker. This provides users with a comprehensive summary of potential batch effects that exist on a global scale in their data.
+
+```
+### ranked, summarized heatmap of all assessment metrics
+generate_ranked_flagged_hmap(emd_df = emdf, iqr_df = iqrdf, batch_list = batches, 
+                             controls = controls, markers = markers_1, 
+                             batch_cols = batchColours, output_dir = output.dir)
+```
+
