@@ -39,7 +39,7 @@ Please ensure that the column containing the file names is called ‘file’
 
 # Example Usage
 
-#### In this example, the CytoNorm dataset is used. This is a mass cytometry dataset. The number of batches used is 10 and the number of control samples: 4 (two unstimulated, two stimulated)
+#### In this example, the CytoNorm dataset is used. This is a mass cytometry dataset. The number of batches used is 10 and the number of control samples: 4 (two unstimulated, two stimulated). Download the FCS files from FlowRepository [FR-FCM-Z247](http://flowrepository.org/id/FR-FCM-Z247)
 
 #### Load all required functions to use cytoFlagR. Make sure they are within your `cytoFlagR` folder.
 
