@@ -315,3 +315,69 @@ generate_ranked_flagged_hmap(emd_df = emdf, iqr_df = iqrdf, batch_list = batches
                              batch_cols = batchColours, output_dir = output.dir)
 ```
 
+
+## Step 5
+#### Clustering-based assessment of dataset. cytoFlagR evaluates cell populations determined by unsupervised clustering of control samples across all batches and selected markers to check for technical variations that can potentially impact these clusters.
+
+```
+### generate unique clusters using FlowSOM
+
+### get the phenotype/lineage markers used for clustering. Launch the app, select markers for clustering, save and close the app
+pheno_markers<-selectMarkerList(marker_tbl, column_name = marker_col)
+
+### OR use this if your marker table specifies phenotypic markers
+pheno_markers<-marker_tbl[(marker_tbl$status=="phenotype"),"PnS"]
+
+### subsampled dataframe used to determine unique clusters of controls
+filter_df<-getFlowSOM_clusters(data_f = ffdf, markers = pheno_markers, seed = 250, 
+                               meta_cluster_num = 15, samps = sample_ids, num = 20000, 
+                               output_dir = output.dir)
+### reset to your current working directory to ensure plots are saved in your output folder
+setwd(work.dir)
+
+### get the list of clusters determined
+cell_cluster_vector<-filter_df[,"cluster"]
+```
+
+##### Generate barplot of cluster sizes and a heatmap of scaled median marker expressions across clusters
+```
+### generate cluster sizes plot
+clusterSizes_plot(cluster_df = filter_df, seed = 250, meta_cluster_num = 15, 
+                  output_dir = output.dir, width = 5, height = 4)
+### generate marker expression cluster heatmap
+clustering_heatmap(cluster_df = filter_df, markers = pheno_markers, cluster_colrs = clustColors, 
+                   cell_cluster_vector = cell_cluster_vector, seed = 250, meta_cluster_num = 15, 
+                   axis_size = 15, num_size = 8.4, output_dir = output.dir,width = 11.5, height = 8)
+```
+
+#### Next, cytoFlagR checks if any of the batches have an impact on the cell clusters by calculating the proportion of cells from these batches in each cluster as well as if these problematic batches exist in all or only one control sample.
+
+```
+### barplots of batch proportions per cluster; list of batches > 2x expected proportion saved
+colr_batch<-batchColours[1:length(batches)]
+proportion_of_batches_per_cluster(cluster_df = filter_df, cell_cluster_vector = cell_cluster_vector, 
+                                  batch_list = batches, batch_colours = batchColours, 
+                                  meta_cluster_num = 15, seed = 250,output_dir = output.dir, 
+                                  width = 2000, height = 1900, axis_size = 12)
+
+### batches that impact clustering
+batch_props<-proportion_of_batches_per_cluster_table(cluster_df = filter_df, 
+                                                     cell_cluster_vector = cell_cluster_vector, 
+                                                     batch_list = batches, meta_cluster_num = 15, 
+                                                     seed = 250, output_dir = output.dir)
+
+### boxplots of proportion of batches in each cluster across all control samples
+proportion_of_batches_across_control_samples(cluster_df = filter_df, 
+                                             cell_cluster_vector = cell_cluster_vector, 
+                                             batch_props_df = batch_props, batch_list = batches, 
+                                             control_list = controls, batch_colours = batchColours, 
+                                             output_dir = output.dir, meta_cluster_num = 15, seed = 250,
+                                             axis_size = 12, width = 3800, height = 5800)
+
+### A UMAP of clusters coloured by batch colours is generated as an additional visualization to check if certain batches drive certain clusters
+generate_cluster_UMAP(df = filter_df, marker_list = pheno_markers, batch_list = batches, 
+                      batch_colours = batchColours, seed = 250, meta_cluster_num = 15, 
+                      output_dir = output.dir, axis_size = 15, width = 5, height = 5)
+```
+
+### With this comprehensive assessment of your dataset using cytoFlagR, you are now able to determine the right solution to correct for these potential batch effects by exclusion of potentially problematic batches or markers from your downstream analysis or applying a suitable batch normalization tool on your data.
